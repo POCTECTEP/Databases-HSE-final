@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: postgres-prod
+    environment:
+      POSTGRES_DB: gen_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "6010:5432"
+    volumes:
+      - ./containers/data/postgres:/var/lib/postgresql/data
+      - ./containers/init/postgres:/docker-entrypoint-initdb.d:ro
+    restart: unless-stopped
+    networks:
+      - default
