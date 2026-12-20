@@ -1,7 +1,7 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: postgres-prod
+    container_name: postgres
     environment:
       POSTGRES_DB: gen_db
       POSTGRES_USER: postgres
