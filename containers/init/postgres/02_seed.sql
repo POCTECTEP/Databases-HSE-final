@@ -1,4 +1,3 @@
--- 02_seed.sql — СИНТЕТИЧЕСКИЕ данные (tools/generate_seed.py, SEED=20261219). Реальных людей нет.
 SET client_min_messages = warning;
 
 COPY sex (id, name) FROM stdin;
