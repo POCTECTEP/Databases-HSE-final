@@ -182,10 +182,12 @@ docker exec -i postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < queries/
 docker exec -i postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < tests/08_tests.sql
 ```
 
-Скрипт `tests/09_validate_detection.sql` читает CSV из `docs/`, поэтому его запускают с хоста через `psql` из корня репозитория:
+Скрипт `tests/09_validate_detection.sql` читает CSV из `docs/`, а `\copy` выполняется на стороне клиента (внутри контейнера), поэтому файл сначала копируют в контейнер:
 
 ```bash
-psql -h localhost -p 6010 -U postgres -d gen_db -f tests/09_validate_detection.sql
+docker exec postgres mkdir -p /tmp/wd/docs
+docker cp docs/synthetic_ground_truth.csv postgres:/tmp/wd/docs/
+docker exec -i -w /tmp/wd postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < tests/09_validate_detection.sql
 ```
 
 **Пересоздать базу с нуля** (скрипты инициализации выполняются только на пустой папке данных):
