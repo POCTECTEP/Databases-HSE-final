@@ -194,6 +194,6 @@ docker exec -i -w /tmp/wd postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1
 
 ```bash
 docker-compose down
-rm -rf containers/data/postgres/*
+rm -rf containers/data/postgres
 docker-compose up -d
 ```
