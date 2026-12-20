@@ -1,12 +1,14 @@
 # Итоговое ДЗ по дисциплине «Базы данных»
 
+Выполнил студент группы ПСАПР-25-2 Оберемок Артём
+
 ## О проекте
 
-Реляционная база данных в PostgreSQL для хранения родословной и генетических данных: люди, родственные связи, браки, события жизни и генотипы по SNP-маркерам. Модель в 3НФ, 12 таблиц, ограничения целостности и триггеры (возраст родителей, пол и возраст супругов, события при жизни человека)
+Реляционная база данных в PostgreSQL для хранения родословной и генетических данных: люди, родственные связи, браки, события жизни и значения генетических маркеров. Модель в 3НФ, 12 таблиц, ограничения целостности и триггеры (возраст родителей, пол и возраст супругов, события при жизни человека)
 
-Данные синтетические: около 3 800 человек, 7 поколений, 80 маркеров. Генотипы наследуются по законам Менделя, поэтому по ним можно проверять записанное родство (неотцовство, скрытое усыновление)
+Данные синтетические: около 3 800 человек, 7 поколений, 80 маркеров. Значения маркеров у детей согласованы со значениями родителей, поэтому по ним можно проверять записанное родство (неотцовство, скрытое усыновление)
 
-## ER-диаграмма
+### ER-диаграмма
 
 ```mermaid
 erDiagram
@@ -24,59 +26,83 @@ erDiagram
     MARKER         ||--o{ PERSON_MARKER : "является"
     GENE           ||--o{ MARKER : "содержит"
 
-    PERSON { int id PK
-             smallint sex_id FK
-             smallint eye_color_id FK
-             smallint hair_color_id FK
-             varchar last_name
-             varchar first_name
-             varchar middle_name
-             date birth_date
-             date death_date
-             boolean is_verified }
-    PARENT_CHILD { int parent_id PK
-                   int child_id PK
-                   smallint relation_type FK }
-    FAMILY { int id PK
-             int husband_id FK
-             int wife_id FK
-             date marriage_date
-             date divorce_date
-             varchar status }
-    EVENT { int id PK
-            int person_id FK
-            varchar event_type
-            date event_date
-            int city_id FK
-            text description }
-    CITY { int id PK
-           varchar name
-           varchar country
-           varchar region
-           numeric latitude
-           numeric longitude }
-    GENE { smallint id PK
-           varchar name
-           smallint chromosome }
-    MARKER { int id PK
-             smallint gene_id FK
-             varchar rs_number
-             char allele_1
-             char allele_2
-             text description }
-    PERSON_MARKER { int person_id PK
-                    int marker_id PK
-                    smallint genotype_code }
-    COLOR { smallint id PK
-            varchar name
-            smallint category_id FK
-            char hex_code }
-    COLOR_CATEGORY { smallint id PK
-                     varchar name }
-    SEX { smallint id PK
-          varchar name }
-    RELATION_TYPE { smallint id PK
-                    varchar name }
+    PERSON {
+        int id PK
+        smallint sex_id FK
+        smallint eye_color_id FK
+        smallint hair_color_id FK
+        varchar last_name
+        varchar first_name
+        varchar middle_name
+        date birth_date
+        date death_date
+        boolean is_verified
+    }
+    PARENT_CHILD {
+        int parent_id PK
+        int child_id PK
+        smallint relation_type FK
+    }
+    FAMILY {
+        int id PK
+        int husband_id FK
+        int wife_id FK
+        date marriage_date
+        date divorce_date
+        varchar status
+    }
+    EVENT {
+        int id PK
+        int person_id FK
+        varchar event_type
+        date event_date
+        int city_id FK
+        text description
+    }
+    CITY {
+        int id PK
+        varchar name
+        varchar country
+        varchar region
+        numeric latitude
+        numeric longitude
+    }
+    GENE {
+        smallint id PK
+        varchar name
+        smallint chromosome
+    }
+    MARKER {
+        int id PK
+        smallint gene_id FK
+        varchar rs_number
+        char allele_1
+        char allele_2
+        text description
+    }
+    PERSON_MARKER {
+        int person_id PK
+        int marker_id PK
+        smallint genotype_code
+    }
+    COLOR {
+        smallint id PK
+        varchar name
+        smallint category_id FK
+        char hex_code
+    }
+    COLOR_CATEGORY {
+        smallint id PK
+        varchar name
+    }
+    SEX {
+        smallint id PK
+        varchar name
+    }
+    RELATION_TYPE {
+        smallint id PK
+        varchar name
+    }
 ```
 
 В проект входят:
@@ -109,8 +135,16 @@ erDiagram
 │   ├── 08_tests.sql
 │   └── 09_validate_detection.sql
 ├── tools/
+│   ├── generate_seed.py
 │   └── scale_up.sql
 └── docs/
+    ├── explain/
+    ├── er_diagram_original.png
+    ├── queries_output.txt
+    ├── star_queries_output.txt
+    ├── tests_output.txt
+    ├── validation_output.txt
+    └── synthetic_ground_truth.csv
 ```
 
 | Путь | Что и зачем |
@@ -127,8 +161,9 @@ erDiagram
 | `queries/04_explain.sql` | `EXPLAIN (ANALYZE, BUFFERS)` самого тяжёлого запроса |
 | `tests/08_tests.sql` | 40 проверок ограничений и триггеров (PASS/FAIL), данные не меняют |
 | `tests/09_validate_detection.sql` | Проверка запроса на родство по заранее известным аномалиям из `docs/synthetic_ground_truth.csv` |
-| `tools/scale_up.sql` | Увеличивает данные в N раз для замеров производительности (запускать только на копии базы) |
-| `docs/` | Отчёт, ER-диаграмма, планы выполнения и результаты запросов |
+| `tools/generate_seed.py` | Генератор синтетических данных: создаёт `02_seed.sql` и `synthetic_ground_truth.csv` (данные воспроизводимы) |
+| `tools/scale_up.sql` | Увеличивает данные в 20 раз для замеров производительности (запускать только на копии базы) |
+| `docs/` | Отчёт, ER-диаграмма, планы выполнения (`explain/`), результаты запросов и тестов, эталон аномалий |
 
 ## Как запустить
 
@@ -153,4 +188,10 @@ docker exec -i postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < tests/08
 psql -h localhost -p 6010 -U postgres -d gen_db -f tests/09_validate_detection.sql
 ```
 
-**Пересоздать базу с нуля:** `docker-compose down`, очистить `containers/data/postgres/` (кроме `.gitkeep`), снова `docker-compose up -d`
+**Пересоздать базу с нуля** (скрипты инициализации выполняются только на пустой папке данных):
+
+```bash
+docker-compose down
+rm -rf containers/data/postgres/*
+docker-compose up -d
+```
