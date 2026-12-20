@@ -15,7 +15,7 @@
       adoption       — открытое усыновление (relation_type = adoptive);
   * ошибки генотипирования (редкие случайные замены кода).
 
-Запуск:  python3 tools/generate_seed.py sql/02_seed.sql docs/synthetic_ground_truth.csv
+Запуск:  python3 tools/generate_seed.py containers/init/postgres/02_seed.sql docs/synthetic_ground_truth.csv
 Результат детерминирован (SEED фиксирован)
 """
 import csv
