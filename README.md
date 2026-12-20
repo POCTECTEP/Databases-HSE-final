@@ -190,6 +190,12 @@ docker cp docs/synthetic_ground_truth.csv postgres:/tmp/wd/docs/
 docker exec -i -w /tmp/wd postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < tests/09_validate_detection.sql
 ```
 
+**Увеличить данные в БД в 20 раз**
+
+```bash
+docker exec -i postgres psql -U postgres -d gen_db -v ON_ERROR_STOP=1 < tools/scale_up.sql
+```
+
 **Пересоздать базу с нуля** (скрипты инициализации выполняются только на пустой папке данных):
 
 ```bash
