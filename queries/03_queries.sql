@@ -1,15 +1,5 @@
--- =====================================================================
--- 03_queries.sql — аналитические запросы
--- =====================================================================
-
--- ---------------------------------------------------------------------
--- Q1 (CTE). Проверка отцовства/материнства по генотипам (законы Менделя).
--- Если у родителя 0 альтернативных аллелей, а у ребёнка 2 (или наоборот) — это конфликт:
--- при настоящем родстве так не бывает (кроме редких ошибок генотипирования).
--- 4 CTE: params -> bio_pairs -> pair_stats (агрегация COUNT) -> child_verdict
--- ---------------------------------------------------------------------
 WITH params AS (
-    SELECT 3 AS min_conflicts   -- ошибки генотипирования дают 0-2 конфликта, порог подобран в 09_validate_detection.sql
+    SELECT 3 AS min_conflicts
 ),
 bio_pairs AS (
     SELECT pc.parent_id, pc.child_id, par.sex_id AS parent_sex_id
@@ -51,11 +41,6 @@ WHERE cv.father_conflicts >= p.min_conflicts OR cv.mother_conflicts >= p.min_con
 ORDER BY COALESCE(cv.father_conflicts, 0) + COALESCE(cv.mother_conflicts, 0) DESC, cv.child_id
 LIMIT 15;
 
--- ---------------------------------------------------------------------
--- Q2 (рекурсивный CTE + агрегация). Топ-5 родов по числу потомков основателя.
--- founders — люди без родителей в базе, мужчины, рождённые до 1860;
--- tree — рекурсивный обход «родитель -> ребёнок» с номером поколения.
--- ---------------------------------------------------------------------
 WITH RECURSIVE founders AS (
     SELECT p.id, p.last_name, p.first_name, p.birth_date
     FROM person p
@@ -92,11 +77,6 @@ JOIN founders f ON f.id = c.founder_id
 ORDER BY c.descendants DESC
 LIMIT 5;
 
--- ---------------------------------------------------------------------
--- Q3 (JOIN). Карточка человека: пол, цвета, место рождения, супруг(а), число детей.
--- INNER JOIN: person—sex; LEFT JOIN: color (дважды), event—city, family—супруг, дети.
--- Люди, рождённые в 1950-1959, живые.
--- ---------------------------------------------------------------------
 SELECT p.id,
        p.last_name || ' ' || p.first_name || COALESCE(' ' || p.middle_name, '') AS full_name,
        s.name                         AS sex,
@@ -121,7 +101,6 @@ WHERE p.birth_date >= DATE '1950-01-01' AND p.birth_date < DATE '1960-01-01'
 ORDER BY p.birth_date, p.id
 LIMIT 20;
 
--- Q3b. Браки: возраст супругов на момент свадьбы, число общих детей (INNER + LEFT JOIN)
 SELECT f.id,
        h.last_name || ' ' || h.first_name AS husband,
        w.last_name || ' ' || w.first_name AS wife,
@@ -142,10 +121,6 @@ HAVING COUNT(c.child_id) >= 6
 ORDER BY joint_children DESC, f.marriage_date
 LIMIT 10;
 
--- ---------------------------------------------------------------------
--- Q4a (окна). Интервалы между рождениями детей одной матери:
---   ROW_NUMBER, LAG, COUNT() OVER, RANK — PARTITION BY мать, ORDER BY дата рождения
--- ---------------------------------------------------------------------
 WITH mother_children AS (
     SELECT pc.parent_id AS mother_id, c.id AS child_id, c.first_name, c.birth_date,
            ROW_NUMBER() OVER (PARTITION BY pc.parent_id ORDER BY c.birth_date) AS birth_order,
@@ -164,10 +139,6 @@ WHERE children_total >= 8
 ORDER BY mother_id, birth_order
 LIMIT 24;
 
--- ---------------------------------------------------------------------
--- Q4b (окна). Рождаемость по десятилетиям: LAG (прирост), SUM() OVER (нарастающий итог),
---             AVG() OVER (скользящее среднее по 3 десятилетиям)
--- ---------------------------------------------------------------------
 WITH births AS (
     SELECT (EXTRACT(YEAR FROM birth_date)::INT / 10) * 10 AS decade, COUNT(*) AS born
     FROM person
@@ -182,10 +153,6 @@ SELECT decade, born,
 FROM births
 ORDER BY decade;
 
--- ---------------------------------------------------------------------
--- Q4c (окна). Цвет глаз в зависимости от генотипа HERC2 (rs12913832):
---   доля цвета внутри генотипа (SUM() OVER PARTITION BY) и ранг цвета (RANK() OVER PARTITION BY)
--- ---------------------------------------------------------------------
 WITH eye_by_genotype AS (
     SELECT pm.genotype_code, c.name AS eye_color, COUNT(*) AS persons
     FROM person p

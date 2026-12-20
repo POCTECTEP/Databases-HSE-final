@@ -1,8 +1,3 @@
--- =====================================================================
--- 09_validate_detection.sql — проверка Q1 на «эталоне» синтетических данных.
--- Запускать из КОРНЯ репозитория:  psql -d <db> -f sql/09_validate_detection.sql
--- (генератор записал заложенные аномалии в docs/synthetic_ground_truth.csv)
--- =====================================================================
 CREATE TEMP TABLE truth (
     kind               TEXT,
     child_id           INT,
@@ -14,7 +9,7 @@ CREATE TEMP TABLE truth (
 
 \echo '--- чувствительность и ложные срабатывания при разных порогах (min_conflicts)'
 WITH thresholds AS (SELECT generate_series(3, 8) AS thr),
-hidden_truth AS (                      -- аномалии, которые вообще можно проверить (оба генотипированы)
+hidden_truth AS (
     SELECT DISTINCT t.child_id
     FROM truth t
     WHERE t.kind IN ('non_paternity', 'hidden_adoption')

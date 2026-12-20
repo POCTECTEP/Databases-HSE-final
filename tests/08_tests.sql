@@ -1,22 +1,15 @@
--- =====================================================================
--- 08_tests.sql — автотесты ограничений и триггеров (PASS / FAIL)
--- Запуск:  psql -d <db> -v ON_ERROR_STOP=1 -f sql/08_tests.sql
--- Каждая проверка выполняется во вложенной транзакции и откатывается: данные не меняются.
--- При любом FAIL скрипт завершается с ошибкой (удобно для CI).
--- =====================================================================
 \set QUIET on
 BEGIN;
 
 CREATE TEMP TABLE test_results (n SERIAL, kind TEXT, label TEXT, expected TEXT, got TEXT, ok BOOLEAN);
 
--- Плохие данные ДОЛЖНЫ быть отклонены с нужным SQLSTATE
 CREATE FUNCTION pg_temp.expect_error(p_label TEXT, p_stmt TEXT, p_sqlstate TEXT) RETURNS VOID
 LANGUAGE plpgsql AS $$
 DECLARE got TEXT;
 BEGIN
     BEGIN
         EXECUTE p_stmt;
-        RAISE EXCEPTION USING ERRCODE = 'XX999', MESSAGE = 'no error';   -- откат последствий оператора
+        RAISE EXCEPTION USING ERRCODE = 'XX999', MESSAGE = 'no error';
     EXCEPTION WHEN OTHERS THEN
         got := SQLSTATE;
     END;
@@ -24,7 +17,6 @@ BEGIN
     VALUES ('reject', p_label, p_sqlstate, CASE got WHEN 'XX999' THEN 'принято' ELSE got END, got = p_sqlstate);
 END $$;
 
--- Корректные данные ДОЛЖНЫ приниматься
 CREATE FUNCTION pg_temp.expect_ok(p_label TEXT, p_stmt TEXT) RETURNS VOID
 LANGUAGE plpgsql AS $$
 DECLARE got TEXT; msg TEXT;
@@ -39,7 +31,6 @@ BEGIN
     VALUES ('accept', p_label, 'принято', CASE got WHEN 'XX999' THEN 'принято' ELSE got || ': ' || msg END, got = 'XX999');
 END $$;
 
--- Подбираем подходящих людей из данных
 SELECT
   (SELECT id FROM person WHERE sex_id = 1 AND death_date IS NULL AND birth_date BETWEEN '1980-01-01' AND '1990-12-31' ORDER BY id LIMIT 1) AS m_alive,
   (SELECT id FROM person WHERE sex_id = 1 AND death_date IS NULL AND birth_date BETWEEN '1980-01-01' AND '1990-12-31' ORDER BY id OFFSET 1 LIMIT 1) AS m_alive2,
@@ -61,7 +52,6 @@ SELECT
 \gset
 \o /dev/null
 
--- ===================== 1. Ограничения таблиц (CHECK / UNIQUE / NOT NULL / FK) =====================
 SELECT pg_temp.expect_error('person: смерть раньше рождения',
   $$INSERT INTO person (sex_id, last_name, first_name, birth_date, death_date) VALUES (1,'Т','Т','1950-01-01','1940-01-01')$$, '23514');
 SELECT pg_temp.expect_error('person: рождение раньше 1700 г.',
@@ -104,7 +94,6 @@ SELECT pg_temp.expect_error('family: дубль брака — UNIQUE',
 SELECT pg_temp.expect_error('event: неизвестный тип события',
   format($$INSERT INTO event (person_id, event_type, event_date) VALUES (%s, 'wedding', '2015-01-01')$$, :m_alive), '23514');
 
--- ===================== 2. Триггеры =====================
 SELECT pg_temp.expect_error('person_check: цвет волос в поле «цвет глаз»',
   format($$INSERT INTO person (sex_id, eye_color_id, last_name, first_name, birth_date) VALUES (1, %s, 'Т','Т','1950-01-01')$$, :hair_c), '23514');
 SELECT pg_temp.expect_error('person_check: цвет глаз в поле «цвет волос»',
@@ -128,7 +117,6 @@ SELECT pg_temp.expect_error('event_check: birth с чужой датой',
 SELECT pg_temp.expect_error('event_check: death у живого человека',
   format($$INSERT INTO event (person_id, event_type, event_date) VALUES (%s, 'death', '2020-01-01')$$, :m_alive), '23514');
 
--- ===================== 3. Корректные данные принимаются =====================
 SELECT pg_temp.expect_ok('person: корректная запись с цветами',
   format($$INSERT INTO person (sex_id, eye_color_id, hair_color_id, last_name, first_name, birth_date) VALUES (2, %s, %s, 'Тестова','Анна','1990-05-05')$$, :eye_c, :hair_c));
 SELECT pg_temp.expect_ok('family: корректный брак',
@@ -144,7 +132,6 @@ SELECT pg_temp.expect_ok('parent_child: приёмный родитель (adopt
 SELECT pg_temp.expect_ok('fn_ancestors/fn_descendants работают',
   format($$SELECT (SELECT count(*) FROM fn_ancestors(%s)), (SELECT count(*) FROM fn_descendants(%s))$$, :m_alive, :other_mother));
 
--- ===================== Итог =====================
 \o
 SELECT n, CASE WHEN ok THEN 'PASS' ELSE 'FAIL' END AS result, kind, label,
        CASE WHEN ok THEN '' ELSE 'ожидали ' || expected || ', получили ' || got END AS details
