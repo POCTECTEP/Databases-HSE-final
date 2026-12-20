@@ -1,0 +1,26 @@
+Limit  (cost=3717.46..3717.50 rows=15 width=60) (actual time=24.572..24.578 rows=15 loops=1)
+  Buffers: shared hit=1267
+  ->  Sort  (cost=3717.46..3744.02 rows=10622 width=60) (actual time=24.569..24.573 rows=15 loops=1)
+        Sort Key: ((COALESCE((max(mv_pair_conflicts.conflicts) FILTER (WHERE (mv_pair_conflicts.parent_sex_id = 1))), '0'::bigint) + COALESCE((max(mv_pair_conflicts.conflicts) FILTER (WHERE (mv_pair_conflicts.parent_sex_id = 2))), '0'::bigint))) DESC, mv_pair_conflicts.child_id
+        Sort Method: top-N heapsort  Memory: 28kB
+        Buffers: shared hit=1267
+        ->  Hash Join  (cost=1271.83..3456.86 rows=10622 width=60) (actual time=11.324..24.390 rows=560 loops=1)
+              Hash Cond: (ch.id = mv_pair_conflicts.child_id)
+              Buffers: shared hit=1261
+              ->  Seq Scan on person ch  (cost=0.00..1771.40 rows=76640 width=36) (actual time=0.008..5.849 rows=76640 loops=1)
+                    Buffers: shared hit=1005
+              ->  Hash  (cost=1139.05..1139.05 rows=10622 width=20) (actual time=11.119..11.120 rows=560 loops=1)
+                    Buckets: 16384  Batches: 1  Memory Usage: 156kB
+                    Buffers: shared hit=256
+                    ->  HashAggregate  (cost=852.25..1139.05 rows=10622 width=20) (actual time=8.944..11.003 rows=560 loops=1)
+                          Group Key: mv_pair_conflicts.child_id
+                          Filter: ((max(mv_pair_conflicts.conflicts) FILTER (WHERE (mv_pair_conflicts.parent_sex_id = 1)) >= 3) OR (max(mv_pair_conflicts.conflicts) FILTER (WHERE (mv_pair_conflicts.parent_sex_id = 2)) >= 3))
+                          Batches: 1  Memory Usage: 2321kB
+                          Rows Removed by Filter: 18560
+                          Buffers: shared hit=256
+                          ->  Seq Scan on mv_pair_conflicts  (cost=0.00..521.00 rows=26500 width=14) (actual time=0.006..2.164 rows=26500 loops=1)
+                                Buffers: shared hit=256
+Planning:
+  Buffers: shared hit=161
+Planning Time: 0.649 ms
+Execution Time: 25.070 ms

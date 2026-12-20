@@ -1,0 +1,49 @@
+>>> sql/08_tests.sql
+ n  | result |  kind  |                               label                               | details 
+----+--------+--------+-------------------------------------------------------------------+---------
+  1 | PASS   | reject | person: смерть раньше рождения                                    | 
+  2 | PASS   | reject | person: рождение раньше 1700 г.                                   | 
+  3 | PASS   | reject | person: пустая фамилия                                            | 
+  4 | PASS   | reject | person: NOT NULL birth_date                                       | 
+  5 | PASS   | reject | person: несуществующий пол (FK)                                   | 
+  6 | PASS   | reject | sex: id вне {1,2,3}                                               | 
+  7 | PASS   | reject | color: некорректный hex_code                                      | 
+  8 | PASS   | reject | color: дубль имени в категории                                    | 
+  9 | PASS   | reject | gene: хромосома 99                                                | 
+ 10 | PASS   | reject | marker: аллели совпадают                                          | 
+ 11 | PASS   | reject | marker: некорректный rs_number                                    | 
+ 12 | PASS   | reject | marker: аллель вне ACGT                                           | 
+ 13 | PASS   | reject | person_marker: код генотипа 3                                     | 
+ 14 | PASS   | reject | person_marker: дубль (person, marker) — PK                        | 
+ 15 | PASS   | reject | person_marker: несуществующий человек (FK)                        | 
+ 16 | PASS   | reject | parent_child: человек сам себе родитель                           | 
+ 17 | PASS   | reject | family: муж и жена — один человек                                 | 
+ 18 | PASS   | reject | family: status=divorced без даты развода                          | 
+ 19 | PASS   | reject | family: дата развода раньше брака                                 | 
+ 20 | PASS   | reject | family: неизвестный статус                                        | 
+ 21 | PASS   | reject | family: дубль брака — UNIQUE                                      | 
+ 22 | PASS   | reject | event: неизвестный тип события                                    | 
+ 23 | PASS   | reject | person_check: цвет волос в поле «цвет глаз»                       | 
+ 24 | PASS   | reject | person_check: цвет глаз в поле «цвет волос»                       | 
+ 25 | PASS   | reject | parent_child_check: родитель младше ребёнка                       | 
+ 26 | PASS   | reject | parent_child_check: вторая биологическая мать (возраст в порядке) | 
+ 27 | PASS   | reject | family_check: жена мужского пола                                  | 
+ 28 | PASS   | reject | family_check: супруге меньше 14 лет                               | 
+ 29 | PASS   | reject | family_check: супруга умерла до брака                             | 
+ 30 | PASS   | reject | event_check: событие до рождения                                  | 
+ 31 | PASS   | reject | event_check: событие после смерти                                 | 
+ 32 | PASS   | reject | event_check: birth с чужой датой                                  | 
+ 33 | PASS   | reject | event_check: death у живого человека                              | 
+ 34 | PASS   | accept | person: корректная запись с цветами                               | 
+ 35 | PASS   | accept | family: корректный брак                                           | 
+ 36 | PASS   | accept | family: корректный развод                                         | 
+ 37 | PASS   | accept | event: корректное событие                                         | 
+ 38 | PASS   | accept | person_marker: корректный генотип                                 | 
+ 39 | PASS   | accept | parent_child: приёмный родитель (adoptive)                        | 
+ 40 | PASS   | accept | fn_ancestors/fn_descendants работают                              | 
+(40 rows)
+
+ total | passed | failed 
+-------+--------+--------
+    40 |     40 |      0
+(1 row)

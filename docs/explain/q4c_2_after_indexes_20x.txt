@@ -1,0 +1,49 @@
+Incremental Sort  (cost=5092.86..5095.93 rows=33 width=97) (actual time=57.127..57.134 rows=15 loops=1)
+  Sort Key: eye_by_genotype.genotype_code, (rank() OVER (?))
+  Presorted Key: eye_by_genotype.genotype_code
+  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=1015 read=162
+  ->  WindowAgg  (cost=5092.80..5094.45 rows=33 width=97) (actual time=57.086..57.109 rows=15 loops=1)
+        Buffers: shared hit=1009 read=162
+        ->  WindowAgg  (cost=5092.80..5093.46 rows=33 width=33) (actual time=57.059..57.075 rows=15 loops=1)
+              Buffers: shared hit=1009 read=162
+              ->  Sort  (cost=5092.80..5092.88 rows=33 width=25) (actual time=57.050..57.056 rows=15 loops=1)
+                    Sort Key: eye_by_genotype.genotype_code, eye_by_genotype.persons DESC
+                    Sort Method: quicksort  Memory: 25kB
+                    Buffers: shared hit=1009 read=162
+                    ->  Subquery Scan on eye_by_genotype  (cost=5091.63..5091.96 rows=33 width=25) (actual time=57.024..57.034 rows=15 loops=1)
+                          Buffers: shared hit=1009 read=162
+                          ->  HashAggregate  (cost=5091.63..5091.96 rows=33 width=25) (actual time=57.023..57.030 rows=15 loops=1)
+                                Group Key: pm.genotype_code, c.name
+                                Batches: 1  Memory Usage: 24kB
+                                Buffers: shared hit=1009 read=162
+                                ->  Hash Join  (cost=2731.08..4779.78 rows=41580 width=17) (actual time=20.303..49.936 rows=39440 loops=1)
+                                      Hash Cond: (p.eye_color_id = c.id)
+                                      Buffers: shared hit=1009 read=162
+                                      ->  Hash Join  (cost=2729.83..4629.44 rows=41580 width=4) (actual time=20.274..43.775 rows=41580 loops=1)
+                                            Hash Cond: (pm.person_id = p.id)
+                                            Buffers: shared hit=1008 read=162
+                                            ->  Nested Loop  (cost=0.43..1790.88 rows=41580 width=6) (actual time=0.047..12.282 rows=41580 loops=1)
+                                                  Buffers: shared hit=3 read=162
+                                                  ->  Seq Scan on marker m  (cost=0.00..3.00 rows=1 width=4) (actual time=0.004..0.019 rows=1 loops=1)
+                                                        Filter: ((rs_number)::text = 'rs12913832'::text)
+                                                        Rows Removed by Filter: 79
+                                                        Buffers: shared hit=2
+                                                  ->  Index Only Scan using idx_person_marker_marker on person_marker pm  (cost=0.43..1372.08 rows=41580 width=10) (actual time=0.042..8.263 rows=41580 loops=1)
+                                                        Index Cond: (marker_id = m.id)
+                                                        Heap Fetches: 0
+                                                        Buffers: shared hit=1 read=162
+                                            ->  Hash  (cost=1771.40..1771.40 rows=76640 width=6) (actual time=19.725..19.726 rows=76640 loops=1)
+                                                  Buckets: 131072  Batches: 1  Memory Usage: 3861kB
+                                                  Buffers: shared hit=1005
+                                                  ->  Seq Scan on person p  (cost=0.00..1771.40 rows=76640 width=6) (actual time=0.010..8.891 rows=76640 loops=1)
+                                                        Buffers: shared hit=1005
+                                      ->  Hash  (cost=1.11..1.11 rows=11 width=17) (actual time=0.016..0.017 rows=11 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on color c  (cost=0.00..1.11 rows=11 width=17) (actual time=0.004..0.006 rows=11 loops=1)
+                                                  Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=375 read=2
+Planning Time: 1.073 ms
+Execution Time: 57.310 ms

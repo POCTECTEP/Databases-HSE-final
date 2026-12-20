@@ -1,0 +1,93 @@
+Limit  (cost=2810.35..12617.30 rows=20 width=150) (actual time=82.450..82.460 rows=20 loops=1)
+  Buffers: shared hit=846 read=68
+  ->  Incremental Sort  (cost=2810.35..2253013.92 rows=4589 width=150) (actual time=82.448..82.456 rows=20 loops=1)
+        Sort Key: p.birth_date, p.id
+        Presorted Key: p.birth_date
+        Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 30kB  Peak Memory: 30kB
+        Buffers: shared hit=846 read=68
+        ->  Nested Loop Left Join  (cost=1959.98..2252875.39 rows=4589 width=150) (actual time=25.831..82.372 rows=21 loops=1)
+              Join Filter: (kids.parent_id = p.id)
+              Rows Removed by Join Filter: 367356
+              Buffers: shared hit=837 read=68
+              ->  Nested Loop Left Join  (cost=2.18..47477.61 rows=4589 width=154) (actual time=0.247..1.606 rows=21 loops=1)
+                    Buffers: shared hit=318 read=68
+                    ->  Nested Loop Left Join  (cost=1.88..41175.55 rows=4589 width=134) (actual time=0.234..1.444 rows=21 loops=1)
+                          Buffers: shared hit=255 read=68
+                          ->  Nested Loop Left Join  (cost=1.15..19238.00 rows=4589 width=118) (actual time=0.197..1.004 rows=21 loops=1)
+                                Buffers: shared hit=194 read=24
+                                ->  Nested Loop Left Join  (cost=1.00..19121.55 rows=4589 width=106) (actual time=0.183..0.919 rows=21 loops=1)
+                                      Buffers: shared hit=191 read=23
+                                      ->  Nested Loop Left Join  (cost=0.58..4574.97 rows=4589 width=102) (actual time=0.168..0.349 rows=21 loops=1)
+                                            Buffers: shared hit=48 read=2
+                                            ->  Nested Loop Left Join  (cost=0.44..4464.07 rows=4589 width=89) (actual time=0.161..0.313 rows=21 loops=1)
+                                                  Buffers: shared hit=46 read=2
+                                                  ->  Nested Loop  (cost=0.29..4353.38 rows=4589 width=76) (actual time=0.143..0.251 rows=21 loops=1)
+                                                        Join Filter: (s.id = p.sex_id)
+                                                        Buffers: shared hit=42 read=2
+                                                        ->  Index Scan using idx_person_birth_date on person p  (cost=0.29..4180.26 rows=4589 width=62) (actual time=0.123..0.207 rows=21 loops=1)
+                                                              Index Cond: ((birth_date >= '1950-01-01'::date) AND (birth_date < '1960-01-01'::date))
+                                                              Filter: (death_date IS NULL)
+                                                              Rows Removed by Filter: 20
+                                                              Buffers: shared hit=41 read=2
+                                                        ->  Materialize  (cost=0.00..1.04 rows=3 width=18) (actual time=0.001..0.001 rows=1 loops=21)
+                                                              Buffers: shared hit=1
+                                                              ->  Seq Scan on sex s  (cost=0.00..1.03 rows=3 width=18) (actual time=0.008..0.009 rows=1 loops=1)
+                                                                    Buffers: shared hit=1
+                                                  ->  Memoize  (cost=0.15..0.17 rows=1 width=17) (actual time=0.002..0.002 rows=1 loops=21)
+                                                        Cache Key: p.eye_color_id
+                                                        Cache Mode: logical
+                                                        Hits: 19  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                                        Buffers: shared hit=4
+                                                        ->  Index Scan using color_pkey on color ec  (cost=0.14..0.16 rows=1 width=17) (actual time=0.006..0.006 rows=1 loops=2)
+                                                              Index Cond: (id = p.eye_color_id)
+                                                              Buffers: shared hit=4
+                                            ->  Memoize  (cost=0.15..0.17 rows=1 width=17) (actual time=0.001..0.001 rows=0 loops=21)
+                                                  Cache Key: p.hair_color_id
+                                                  Cache Mode: logical
+                                                  Hits: 19  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                                  Buffers: shared hit=2
+                                                  ->  Index Scan using color_pkey on color hc  (cost=0.14..0.16 rows=1 width=17) (actual time=0.003..0.003 rows=0 loops=2)
+                                                        Index Cond: (id = p.hair_color_id)
+                                                        Buffers: shared hit=2
+                                      ->  Index Scan using idx_event_person on event be  (cost=0.42..3.16 rows=1 width=8) (actual time=0.014..0.025 rows=1 loops=21)
+                                            Index Cond: (person_id = p.id)
+                                            Filter: ((event_type)::text = 'birth'::text)
+                                            Rows Removed by Filter: 4
+                                            Buffers: shared hit=143 read=21
+                                ->  Memoize  (cost=0.15..0.17 rows=1 width=20) (actual time=0.003..0.003 rows=1 loops=21)
+                                      Cache Key: be.city_id
+                                      Cache Mode: logical
+                                      Hits: 19  Misses: 2  Evictions: 0  Overflows: 0  Memory Usage: 1kB
+                                      Buffers: shared hit=3 read=1
+                                      ->  Index Scan using city_pkey on city bc  (cost=0.14..0.16 rows=1 width=20) (actual time=0.026..0.026 rows=1 loops=2)
+                                            Index Cond: (id = be.city_id)
+                                            Buffers: shared hit=3 read=1
+                          ->  Bitmap Heap Scan on family f  (cost=0.73..4.76 rows=2 width=16) (actual time=0.018..0.019 rows=1 loops=21)
+                                Recheck Cond: ((husband_id = p.id) OR (wife_id = p.id))
+                                Heap Blocks: exact=21
+                                Buffers: shared hit=61 read=44
+                                ->  BitmapOr  (cost=0.73..0.73 rows=2 width=0) (actual time=0.015..0.015 rows=0 loops=21)
+                                      Buffers: shared hit=40 read=44
+                                      ->  Bitmap Index Scan on idx_family_husband  (cost=0.00..0.36 rows=1 width=0) (actual time=0.007..0.007 rows=1 loops=21)
+                                            Index Cond: (husband_id = p.id)
+                                            Buffers: shared hit=20 read=22
+                                      ->  Bitmap Index Scan on idx_family_wife  (cost=0.00..0.36 rows=1 width=0) (actual time=0.007..0.007 rows=0 loops=21)
+                                            Index Cond: (wife_id = p.id)
+                                            Buffers: shared hit=20 read=22
+                    ->  Index Scan using person_pkey on person sp  (cost=0.29..1.37 rows=1 width=32) (actual time=0.006..0.006 rows=1 loops=21)
+                          Index Cond: (id = CASE WHEN (f.husband_id = p.id) THEN f.wife_id ELSE f.husband_id END)
+                          Buffers: shared hit=63
+              ->  Materialize  (cost=1957.80..2757.77 rows=31999 width=12) (actual time=1.163..2.735 rows=17494 loops=21)
+                    Buffers: shared hit=519
+                    ->  Subquery Scan on kids  (cost=1957.80..2597.78 rows=31999 width=12) (actual time=24.418..35.311 rows=37261 loops=1)
+                          Buffers: shared hit=519
+                          ->  HashAggregate  (cost=1957.80..2277.79 rows=31999 width=12) (actual time=24.416..31.646 rows=37261 loops=1)
+                                Group Key: parent_child.parent_id
+                                Batches: 1  Memory Usage: 4113kB
+                                Buffers: shared hit=519
+                                ->  Seq Scan on parent_child  (cost=0.00..1478.20 rows=95920 width=4) (actual time=0.005..6.550 rows=95920 loops=1)
+                                      Buffers: shared hit=519
+Planning:
+  Buffers: shared hit=529 read=19
+Planning Time: 4.200 ms
+Execution Time: 83.465 ms

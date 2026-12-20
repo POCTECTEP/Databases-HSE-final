@@ -1,0 +1,79 @@
+Limit  (cost=194739.94..194739.98 rows=15 width=100) (actual time=1986.768..2014.066 rows=15 loops=1)
+  Buffers: shared hit=32264 read=9984, temp read=28478 written=28780
+  ->  Sort  (cost=194739.94..194740.22 rows=111 width=100) (actual time=1961.151..1988.447 rows=15 loops=1)
+        Sort Key: ((COALESCE((max((count(*) FILTER (WHERE (((pp.genotype_code = 0) AND (cp.genotype_code = 2)) OR ((pp.genotype_code = 2) AND (cp.genotype_code = 0)))))) FILTER (WHERE (par.sex_id = 1))), '0'::bigint) + COALESCE((max((count(*) FILTER (WHERE (((pp.genotype_code = 0) AND (cp.genotype_code = 2)) OR ((pp.genotype_code = 2) AND (cp.genotype_code = 0)))))) FILTER (WHERE (par.sex_id = 2))), '0'::bigint))) DESC, pc.child_id
+        Sort Method: top-N heapsort  Memory: 31kB
+        Buffers: shared hit=32264 read=9984, temp read=28478 written=28780
+        ->  Nested Loop  (cost=165613.98..194737.22 rows=111 width=100) (actual time=1922.013..1988.194 rows=560 loops=1)
+              Buffers: shared hit=32261 read=9984, temp read=28478 written=28780
+              ->  GroupAggregate  (cost=165613.69..193923.75 rows=111 width=28) (actual time=1921.967..1986.294 rows=560 loops=1)
+                    Group Key: pc.child_id
+                    Filter: ((max((count(*) FILTER (WHERE (((pp.genotype_code = 0) AND (cp.genotype_code = 2)) OR ((pp.genotype_code = 2) AND (cp.genotype_code = 0)))))) FILTER (WHERE (par.sex_id = 1)) >= 3) OR (max((count(*) FILTER (WHERE (((pp.genotype_code = 0) AND (cp.genotype_code = 2)) OR ((pp.genotype_code = 2) AND (cp.genotype_code = 0)))))) FILTER (WHERE (par.sex_id = 2)) >= 3))
+                    Rows Removed by Filter: 18560
+                    Buffers: shared hit=30581 read=9984, temp read=28478 written=28780
+                    ->  Finalize GroupAggregate  (cost=165613.69..191508.35 rows=96496 width=26) (actual time=1921.923..1980.305 rows=26500 loops=1)
+                          Group Key: pc.child_id, pc.parent_id, par.sex_id
+                          Buffers: shared hit=30581 read=9984, temp read=28478 written=28780
+                          ->  Gather Merge  (cost=165613.69..188130.99 rows=192992 width=26) (actual time=1921.881..1969.738 rows=79500 loops=1)
+                                Workers Planned: 2
+                                Workers Launched: 2
+                                Buffers: shared hit=30581 read=9984, temp read=28478 written=28780
+                                ->  Sort  (cost=164613.66..164854.90 rows=96496 width=26) (actual time=1892.452..1896.057 rows=26500 loops=3)
+                                      Sort Key: pc.child_id, pc.parent_id, par.sex_id
+                                      Sort Method: quicksort  Memory: 2218kB
+                                      Buffers: shared hit=30581 read=9984, temp read=28478 written=28780
+                                      Worker 0:  Sort Method: quicksort  Memory: 2218kB
+                                      Worker 1:  Sort Method: quicksort  Memory: 2218kB
+                                      ->  Partial HashAggregate  (cost=149692.22..154314.67 rows=96496 width=26) (actual time=1873.755..1881.040 rows=26500 loops=3)
+                                            Group Key: pc.child_id, pc.parent_id, par.sex_id
+                                            Batches: 1  Memory Usage: 5393kB
+                                            Buffers: shared hit=30553 read=9984, temp read=28478 written=28780
+                                            Worker 0:  Batches: 1  Memory Usage: 5393kB
+                                            Worker 1:  Batches: 1  Memory Usage: 5393kB
+                                            ->  Parallel Hash Join  (cost=64488.93..119144.86 rows=374527 width=14) (actual time=1211.662..1667.807 rows=706667 loops=3)
+                                                  Hash Cond: ((pc.child_id = cp.person_id) AND (pp.marker_id = cp.marker_id))
+                                                  Buffers: shared hit=30553 read=9984, temp read=28478 written=28780
+                                                  ->  Hash Join  (cost=5089.93..46465.11 rows=433668 width=16) (actual time=118.273..521.035 rows=1197333 loops=3)
+                                                        Hash Cond: (pp.person_id = par.id)
+                                                        Buffers: shared hit=17612 read=4944
+                                                        ->  Parallel Seq Scan on person_marker pp  (cost=0.00..31841.00 rows=1386000 width=10) (actual time=0.019..118.709 rows=1108800 loops=3)
+                                                              Buffers: shared hit=13037 read=4944
+                                                        ->  Hash  (cost=4790.18..4790.18 rows=23980 width=14) (actual time=118.181..118.186 rows=94960 loops=3)
+                                                              Buckets: 131072 (originally 32768)  Batches: 1 (originally 1)  Memory Usage: 5476kB
+                                                              Buffers: shared hit=4575
+                                                              ->  Hash Join  (cost=2730.46..4790.18 rows=23980 width=14) (actual time=31.257..88.425 rows=94960 loops=3)
+                                                                    Hash Cond: (pc.parent_id = par.id)
+                                                                    Buffers: shared hit=4575
+                                                                    ->  Hash Join  (cost=1.06..1997.83 rows=23980 width=8) (actual time=0.073..32.388 rows=94960 loops=3)
+                                                                          Hash Cond: (pc.relation_type = rt.id)
+                                                                          Buffers: shared hit=1560
+                                                                          ->  Seq Scan on parent_child pc  (cost=0.00..1478.20 rows=95920 width=10) (actual time=0.018..14.598 rows=95920 loops=3)
+                                                                                Buffers: shared hit=1557
+                                                                          ->  Hash  (cost=1.05..1.05 rows=1 width=2) (actual time=0.043..0.044 rows=1 loops=3)
+                                                                                Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                                Buffers: shared hit=3
+                                                                                ->  Seq Scan on relation_type rt  (cost=0.00..1.05 rows=1 width=2) (actual time=0.038..0.039 rows=1 loops=3)
+                                                                                      Filter: ((name)::text = 'biological'::text)
+                                                                                      Rows Removed by Filter: 3
+                                                                                      Buffers: shared hit=3
+                                                                    ->  Hash  (cost=1771.40..1771.40 rows=76640 width=6) (actual time=30.926..30.927 rows=76640 loops=3)
+                                                                          Buckets: 131072  Batches: 1  Memory Usage: 4018kB
+                                                                          Buffers: shared hit=3015
+                                                                          ->  Seq Scan on person par  (cost=0.00..1771.40 rows=76640 width=6) (actual time=0.009..13.609 rows=76640 loops=3)
+                                                                                Buffers: shared hit=3015
+                                                  ->  Parallel Hash  (cost=31841.00..31841.00 rows=1386000 width=10) (actual time=389.235..389.236 rows=1108800 loops=3)
+                                                        Buckets: 262144  Batches: 32  Memory Usage: 6976kB
+                                                        Buffers: shared hit=12941 read=5040, temp written=12784
+                                                        ->  Parallel Seq Scan on person_marker cp  (cost=0.00..31841.00 rows=1386000 width=10) (actual time=19.666..165.566 rows=1108800 loops=3)
+                                                              Buffers: shared hit=12941 read=5040
+              ->  Index Scan using person_pkey on person ch  (cost=0.29..7.30 rows=1 width=36) (actual time=0.002..0.002 rows=1 loops=560)
+                    Index Cond: (id = pc.child_id)
+                    Buffers: shared hit=1680
+Planning:
+  Buffers: shared hit=304
+Planning Time: 1.984 ms
+JIT:
+  Functions: 142
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 9.164 ms, Inlining 0.000 ms, Optimization 2.520 ms, Emission 82.521 ms, Total 94.206 ms
+Execution Time: 2032.908 ms
